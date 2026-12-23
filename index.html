@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>لغز الكتل - سنهوري</title>
-<meta name="description" content="لعبة لغز الكتل: اسحب القطع وحطها في الشبكة، أكمل الصفوف والأعمدة ونقّطها — لعبة سنهوري!">
+<meta name="description" content="لعبة لغز الكتل: اضغط القطعة وحطها في الشبكة، أكمل الصفوف والأعمدة ونقّطها — لعبة سنهوري!">
 <meta property="og:title" content="🧩 لغز الكتل">
 <meta property="og:description" content="حط القطع وكمل الصفوف — العب وتحدى أصحابك!">
 <meta property="og:url" content="https://sanhoritalal-glitch.github.io/block-puzzle/">
@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#183153 0%,#0e1a2b 50%,#070e1a 100%);font-family:'Segoe UI',Tahoma,system-ui,sans-serif;color:#fff;text-align:center;padding:12px 10px 22px;user-select:none}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#183153 0%,#0e1a2b 50%,#070e1a 100%);font-family:'Segoe UI',Tahoma,system-ui,sans-serif;color:#fff;text-align:center;padding:12px 10px 22px;user-select:none;touch-action:manipulation}
 .top{display:flex;justify-content:space-between;align-items:center;max-width:400px;margin:0 auto 8px}
 .logo{font-size:22px;font-weight:900}.logo span{color:#4dd0e1}
 .pill{background:linear-gradient(135deg,#ffffff30,#ffffff10);border:1px solid #ffffff25;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
@@ -22,14 +22,16 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#1831
 #msg{font-weight:800;font-size:15px;color:#9ef0a9;min-height:24px;margin:4px 0 8px}
 #msg.warn{color:#ffb3b3}
 #board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(92vw,360px);aspect-ratio:1/1;margin:0 auto;background:#0a1626;padding:5px;border-radius:16px;box-shadow:0 12px 30px #00000066,inset 0 2px 8px #00000088}
-.cell{background:#16263d;border-radius:7px;transition:background .12s,transform .12s;position:relative}
-.cell.on{box-shadow:inset 0 3px 5px rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.25);transform:scale(.97)}
-.cell.preview{outline:2px solid #4dd0e1;outline-offset:-2px}
-#tray{display:flex;justify-content:center;gap:14px;align-items:center;min-height:118px;margin:14px auto 6px;max-width:400px}
-.piece{padding:8px;border-radius:14px;background:linear-gradient(135deg,#ffffff14,#ffffff05);border:1px solid #ffffff18;cursor:pointer;transition:transform .12s,border-color .12s;display:grid;gap:3px}
+.cell{background:#16263d;border-radius:7px;transition:background .12s;position:relative}
+.cell.on{box-shadow:inset 0 3px 5px rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.25)}
+.cell.ghost{background:#1d4a5c;outline:2px dashed #4dd0e1;outline-offset:-2px}
+#tray{display:flex;justify-content:center;gap:14px;align-items:center;min-height:112px;margin:14px auto 6px;max-width:400px}
+.piece{padding:8px;border-radius:14px;background:linear-gradient(135deg,#ffffff14,#ffffff05);border:1px solid #ffffff18;cursor:grab;transition:transform .12s,border-color .12s;display:grid;gap:3px;touch-action:none}
 .piece.sel{transform:translateY(-6px) scale(1.06);border-color:#4dd0e1;box-shadow:0 0 0 2px #4dd0e1,0 8px 18px #00000055}
+.piece.used{opacity:.15;pointer-events:none}
 .pb{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 2px 4px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.2)}
 .pb.empty{background:transparent;box-shadow:none}
+#dragGhost{position:fixed;pointer-events:none;z-index:80;display:none;opacity:.92;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 12px #00000088)}
 .foot{opacity:.6;font-size:12px;margin-top:12px}
 .back{color:#4dd0e1;text-decoration:none;font-weight:700;display:inline-block;margin-top:6px}
 #over{position:fixed;inset:0;background:rgba(4,9,18,.86);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -44,9 +46,10 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#1831
 <body>
 <div class="top"><div class="logo">🧩 لغز <span>الكتل</span></div><div class="pill">🏆 سنهوري</div></div>
 <div class="score-box"><div><small>النقاط</small><b id="score">0</b></div><div><small>أحسن نتيجة</small><b id="best">0</b></div></div>
-<div id="msg">اختر قطعة من تحت، بعدين دوس على الشبكة عشان تحطها ☝️</div>
+<div id="msg">اسحب القطعة وحطها في الشبكة — أو اضغطها واضغط المكان ☝️</div>
 <div id="board"></div>
 <div id="tray"></div>
+<div id="dragGhost"></div>
 <div id="over"><div class="card"><div style="font-size:54px">💥</div><h2>خلصت اللعب!</h2><p id="overText">ما في مكان للقطع</p><button onclick="restart()">العب تاني 🔄</button><button class="wa" onclick="shareScore()">📢 تحدى أصحابك</button></div></div>
 <p class="foot">لعبة سنهوري 🧊</p>
 <a class="back" href="https://sanhoritalal-glitch.github.io/my-website/">← صفحة الألعاب</a>
@@ -65,16 +68,16 @@ var SHAPES=[
   [[0,0],[0,1],[0,2],[0,3]],
   [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[0,1],[0,2],[1,0]],
-  [[0,0],[0,1],[0,2],[0,3],[0,4]],
-  [[0,0],[1,0],[2,0],[3,0],[4,0]],
-  [[0,0],[1,0],[1,1],[1,2]],
-  [[0,0],[0,1],[0,2],[1,2]],
   [[0,0],[0,1],[1,1],[2,1]],
   [[0,2],[1,0],[1,1],[1,2]],
-  [[0,0],[0,1],[0,2],[1,1]]
+  [[0,0],[0,1],[0,2],[0,3],[0,4]],
+  [[0,0],[1,0],[2,0],[3,0],[4,0]],
+  [[0,0],[0,1],[0,2],[1,1]],
+  [[0,1],[1,0],[1,1],[1,2]]
 ];
 var grid=[], pieces=[], selected=-1, score=0, best=Number(localStorage.getItem('blockBest')||0);
 var SITE='https://sanhoritalal-glitch.github.io/block-puzzle/';
+var ghost=null, drag=null;
 
 function say(t,warn){ var m=document.getElementById('msg'); m.innerText=t; m.className=warn?'warn':''; }
 
@@ -122,7 +125,6 @@ function drawTray(){
     }
     t.appendChild(d);
   }
-  if(pieces.length===0) t.innerHTML='<div style="color:#a9c4de">جاري تجهيز قطع جديدة...</div>';
 }
 
 function fits(p,r0,c0){
@@ -132,6 +134,24 @@ function fits(p,r0,c0){
     if(grid[r][c]) return false;
   }
   return true;
+}
+// يبحث عن أفضل مكان قريب من النقطة اللي ضغطتها يغطيها (سلالة)
+function findSpot(p,tr,tc){
+  var order=[];
+  for(var k=0;k<p.cells.length;k++) order.push([p.cells[k][0],p.cells[k][1]]);
+  // جرّب إن الخانة اللي ضغطتها تكون أي خانة من القطعة
+  for(var i=0;i<order.length;i++){
+    var r0=tr-order[i][0], c0=tc-order[i][1];
+    if(fits(p,r0,c0)) return {r:r0,c:c0};
+  }
+  // جرّب حول المكان بانحراف صغير
+  for(var d=1;d<=2;d++){
+    for(var dr=-d;dr<=d;dr++) for(var dc=-d;dc<=d;dc++){
+      if(Math.abs(dr)<=d-1 && Math.abs(dc)<=d-1) continue;
+      if(fits(p,tr+dr,tc+dc)) return {r:tr+dr,c:tc+dc};
+    }
+  }
+  return null;
 }
 function anyFit(p){
   for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(fits(p,r,c)) return true;
@@ -169,20 +189,24 @@ function getFullLines(){
   return lines;
 }
 
-function tapPiece(i){
-  selected=i; drawTray(); say('اخترت قطعة — دوس على الشبكة');
-}
-function tapCell(r,c){
-  if(selected<0||!pieces[selected]){ say('اختر قطعة من تحت أول ☝️',true); return; }
-  var p=pieces[selected];
-  if(!fits(p,r,c)){ say('ما تنفع هنا — جرّب مكان تاني',true); return; }
-  place(p,r,c);
-  pieces[selected]=null;
+function placePiece(i,r,c){
+  var p=pieces[i];
+  if(!p) return false;
+  var spot=findSpot(p,r,c);
+  if(!spot){ say('ما تنفع هنا — جرّب مكان تاني',true); return false; }
+  place(p,spot.r,spot.c);
+  pieces[i]=null;
   selected=-1;
-  var remaining=false; for(var i=0;i<pieces.length;i++) if(pieces[i]) remaining=true;
+  var remaining=false; for(var k=0;k<pieces.length;k++) if(pieces[k]) remaining=true;
   if(!remaining) refill();
   drawTray();
-  if(gameOver()){ showOver(); }
+  if(gameOver()) showOver();
+  return true;
+}
+function tapPiece(i){ selected=i; drawTray(); say('اخترت قطعة — دوس على الشبكة'); }
+function tapCell(r,c){
+  if(selected<0||!pieces[selected]){ say('اختر قطعة من تحت أول ☝️',true); return; }
+  placePiece(selected,r,c);
 }
 function showOver(){
   document.getElementById('overText').innerText='نقطتك: '+score+' — أحسن نتيجة: '+best;
@@ -194,13 +218,90 @@ function shareScore(){
   window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
 }
 
-document.getElementById('tray').addEventListener('click',function(e){
-  var el=e.target; while(el&&el!==this&&!(el.classList&&el.classList.contains('piece'))) el=el.parentNode;
-  if(el&&el!==this) tapPiece(parseInt(el.dataset.i,10));
+/* ===== السحب والإفلات ===== */
+function buildGhost(p){
+  var g=document.getElementById('dragGhost');
+  g.innerHTML='';
+  g.style.display='grid';
+  g.style.gridTemplateColumns='repeat('+p.w+',26px)';
+  g.style.gap='3px';
+  for(var r=0;r<p.h;r++) for(var c=0;c<p.w;c++){
+    var cell=document.createElement('div'); cell.style.width='26px'; cell.style.height='26px'; cell.style.borderRadius='7px';
+    var filled=false; for(var k=0;k<p.cells.length;k++) if(p.cells[k][0]===r&&p.cells[k][1]===c) filled=true;
+    if(filled) cell.style.background=p.color; else cell.style.background='transparent';
+    g.appendChild(cell);
+  }
+}
+function clearGhostCells(){
+  var cells=document.querySelectorAll('.cell.ghost');
+  for(var i=0;i<cells.length;i++) cells[i].classList.remove('ghost');
+}
+function cellAt(x,y){
+  var el=document.elementFromPoint(x,y);
+  if(el && el.classList && el.classList.contains('cell')) return {r:parseInt(el.dataset.r,10), c:parseInt(el.dataset.c,10)};
+  return null;
+}
+function showPreview(r,c){
+  clearGhostCells();
+  if(!drag) return;
+  var p=pieces[drag.i]; if(!p) return;
+  var spot=findSpot(p,r,c); if(!spot) return;
+  for(var k=0;k<p.cells.length;k++){
+    var rr=spot.r+p.cells[k][0], cc=spot.c+p.cells[k][1];
+    if(rr<0||cc<0||rr>=N||cc>=N) continue;
+    var cell=document.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
+    if(cell) cell.classList.add('ghost');
+  }
+}
+
+function startDrag(e,i){
+  var p=pieces[i]; if(!p) return;
+  drag={i:i, moved:false};
+  buildGhost(p);
+  moveGhost(e.clientX,e.clientY);
+  selected=i; drawTray();
+  e.preventDefault();
+}
+function moveGhost(x,y){
+  var g=document.getElementById('dragGhost');
+  g.style.left=x+'px'; g.style.top=y+'px';
+}
+function endDrag(x,y){
+  if(!drag) return;
+  var d=drag; drag=null;
+  document.getElementById('dragGhost').style.display='none';
+  clearGhostCells();
+  var spot=cellAt(x,y);
+  if(!spot){ drawTray(); return; }
+  placePiece(d.i,spot.r,spot.c);
+}
+
+document.addEventListener('pointerdown',function(e){
+  var el=e.target;
+  while(el&&el!==document&&!(el.classList&&el.classList.contains('piece'))) el=el.parentNode;
+  if(el&&el!==document){ startDrag(e,parseInt(el.dataset.i,10)); }
 });
+document.addEventListener('pointermove',function(e){
+  if(!drag) return;
+  drag.moved=true;
+  moveGhost(e.clientX,e.clientY);
+  var s=cellAt(e.clientX,e.clientY);
+  if(s) showPreview(s.r,s.c); else clearGhostCells();
+});
+document.addEventListener('pointerup',function(e){
+  if(!drag) return;
+  endDrag(e.clientX,e.clientY);
+});
+document.addEventListener('pointercancel',function(){
+  if(!drag) return;
+  drag=null;
+  document.getElementById('dragGhost').style.display='none';
+  clearGhostCells(); drawTray();
+});
+
 document.getElementById('board').addEventListener('click',function(e){
   var el=e.target;
-  if(el&&el.classList&&el.classList.contains('cell')) tapCell(parseInt(el.dataset.r,10),parseInt(el.dataset.c,10));
+  if(el&&el.classList&&el.classList.contains('cell') && selected>=0) tapCell(parseInt(el.dataset.r,10),parseInt(el.dataset.c,10));
 });
 
 emptyGrid(); refill(); drawBoard(); drawTray();
