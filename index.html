@@ -134,7 +134,6 @@ function fits(p,r0,c0){
   }
   return true;
 }
-// أقرب مكان مناسب للنقطة اللي ضغطتها
 function findSpot(p,tr,tc){
   for(var k=0;k<p.cells.length;k++){
     var r0=tr-p.cells[k][0], c0=tc-p.cells[k][1];
@@ -148,7 +147,6 @@ function findSpot(p,tr,tc){
   }
   return null;
 }
-// أي مكان مناسب في اللوحة (للاحتياطي)
 function anySpot(p){
   for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(fits(p,r,c)) return {r:r,c:c};
   return null;
@@ -203,7 +201,6 @@ function placePiece(i,r,c){
   if(gameOver()) showOver();
   return true;
 }
-function tapPiece(i){ selected=i; drawTray(); say('اخترت قطعة — دوس على الشبكة'); }
 function tapCell(r,c){
   if(selected<0||!pieces[selected]){ say('اختر قطعة من تحت أول ☝️',true); return; }
   placePiece(selected,r,c);
@@ -257,10 +254,7 @@ function showPreview(r,c){
 
 function startDrag(e,i){
   var p=pieces[i]; if(!p) return;
-  drag={i:i};
-  buildGhost(p);
-  moveGhost(e.clientX,e.clientY);
-  selected=i; drawTray();
+  drag={i:i, moved:false, x:e.clientX, y:e.clientY};
   e.preventDefault();
 }
 function moveGhost(x,y){
@@ -272,15 +266,14 @@ function endDrag(x,y){
   var d=drag; drag=null;
   document.getElementById('dragGhost').style.display='none';
   clearGhostCells();
-  var spot=cellAt(x,y);
-  if(!spot){
-    // لو ساب القطعة بره الشبكة: ما نخسرها، نقفلها ونخلي الضغط العادي
-    var el=document.elementFromPoint(x,y);
-    drawTray();
-    var cf=anySpot(pieces[d.i]);
-    if(cf){ placePiece(d.i,cf.r,cf.c); }
+  if(!d.moved){
+    // ضغطة خفيفة = اختيار فقط، ما نحرّك شي
+    selected=d.i; drawTray();
+    say('اخترت قطعة — دوس على المكان اللي تبيه في الشبكة');
     return;
   }
+  var spot=cellAt(x,y);
+  if(!spot){ drawTray(); return; }
   placePiece(d.i,spot.r,spot.c);
 }
 
@@ -291,9 +284,12 @@ document.addEventListener('pointerdown',function(e){
 });
 document.addEventListener('pointermove',function(e){
   if(!drag) return;
-  moveGhost(e.clientX,e.clientY);
-  var s=cellAt(e.clientX,e.clientY);
-  if(s) showPreview(s.r,s.c); else clearGhostCells();
+  if(Math.abs(e.clientX-drag.x)>4 || Math.abs(e.clientY-drag.y)>4){
+    if(!drag.moved){ drag.moved=true; var p=pieces[drag.i]; if(p) buildGhost(p); }
+    moveGhost(e.clientX,e.clientY);
+    var s=cellAt(e.clientX,e.clientY);
+    if(s) showPreview(s.r,s.c); else clearGhostCells();
+  }
 });
 document.addEventListener('pointerup',function(e){
   if(!drag) return;
