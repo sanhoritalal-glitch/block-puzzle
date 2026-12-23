@@ -45,7 +45,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#1831
 <body>
 <div class="top"><div class="logo">🧩 لغز <span>الكتل</span></div><div class="pill">🏆 سنهوري</div></div>
 <div class="score-box"><div><small>النقاط</small><b id="score">0</b></div><div><small>أحسن نتيجة</small><b id="best">0</b></div></div>
-<div id="msg">اسحب القطعة وحطها في الشبكة — أو اضغطها واضغط المكان ☝️</div>
+<div id="msg">اسحب القطعة وحطها في المكان اللي تبيه — أو اضغطها واضغط المكان ☝️</div>
 <div id="board"></div>
 <div id="tray"></div>
 <div id="dragGhost"></div>
@@ -134,12 +134,14 @@ function fits(p,r0,c0){
   }
   return true;
 }
+// يبحث عن مكان يطابق نية اللاعب: الخانة اللي ضغطها تكون من القطعة
 function findSpot(p,tr,tc){
   for(var k=0;k<p.cells.length;k++){
     var r0=tr-p.cells[k][0], c0=tc-p.cells[k][1];
     if(fits(p,r0,c0)) return {r:r0,c:c0};
   }
-  for(var d=1;d<=3;d++){
+  // سلالة صغيرة فقط (خانة واحدة حولك) بدون تغيير كبير في المكان
+  for(var d=1;d<=2;d++){
     for(var dr=-d;dr<=d;dr++) for(var dc=-d;dc<=d;dc++){
       if(Math.abs(dr)<d && Math.abs(dc)<d) continue;
       if(fits(p,tr+dr,tc+dc)) return {r:tr+dr,c:tc+dc};
@@ -188,16 +190,13 @@ function placePiece(i,r,c){
   var p=pieces[i];
   if(!p) return false;
   var spot=findSpot(p,r,c);
-  var snapped=false;
-  if(!spot){ spot=anySpot(p); snapped=true; }
-  if(!spot){ say('ما في مكان للقطعة دي!',true); return false; }
+  if(!spot){ say('ما ينفع هنا — جرّب مكان قريب تاني',true); return false; }
   place(p,spot.r,spot.c);
   pieces[i]=null;
   selected=-1;
   var remaining=false; for(var k=0;k<pieces.length;k++) if(pieces[k]) remaining=true;
   if(!remaining) refill();
   drawTray();
-  if(snapped) say('حطيناها في أقرب مكان مناسب 👍');
   if(gameOver()) showOver();
   return true;
 }
@@ -242,11 +241,10 @@ function showPreview(r,c){
   clearGhostCells();
   if(!drag) return;
   var p=pieces[drag.i]; if(!p) return;
-  var spot=findSpot(p,r,c); if(!spot) spot=anySpot(p);
+  var spot=findSpot(p,r,c);
   if(!spot) return;
   for(var k=0;k<p.cells.length;k++){
     var rr=spot.r+p.cells[k][0], cc=spot.c+p.cells[k][1];
-    if(rr<0||cc<0||rr>=N||cc>=N) continue;
     var cell=document.querySelector('.cell[data-r="'+rr+'"][data-c="'+cc+'"]');
     if(cell) cell.classList.add('ghost');
   }
@@ -267,13 +265,12 @@ function endDrag(x,y){
   document.getElementById('dragGhost').style.display='none';
   clearGhostCells();
   if(!d.moved){
-    // ضغطة خفيفة = اختيار فقط، ما نحرّك شي
     selected=d.i; drawTray();
     say('اخترت قطعة — دوس على المكان اللي تبيه في الشبكة');
     return;
   }
   var spot=cellAt(x,y);
-  if(!spot){ drawTray(); return; }
+  if(!spot){ selected=d.i; drawTray(); say('سحبتها بره الشبكة — جرّب تنزلها فوق الخانات',true); return; }
   placePiece(d.i,spot.r,spot.c);
 }
 
