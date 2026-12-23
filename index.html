@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>لغز الكتل - سنهوري</title>
-<meta name="description" content="لعبة لغز الكتل: اضغط القطعة وحطها في الشبكة، أكمل الصفوف والأعمدة ونقّطها — لعبة سنهوري!">
+<meta name="description" content="لعبة لغز الكتل: اسحب القطعة وحطها في الشبكة، أكمل الصفوف والأعمدة ونقّطها — لعبة سنهوري!">
 <meta property="og:title" content="🧩 لغز الكتل">
 <meta property="og:description" content="حط القطع وكمل الصفوف — العب وتحدى أصحابك!">
 <meta property="og:url" content="https://sanhoritalal-glitch.github.io/block-puzzle/">
@@ -20,7 +20,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#1831
 .score-box small{font-size:12px;color:#a9c4de}
 .score-box b{font-size:26px;color:#4dd0e1;display:block;line-height:1.2}
 #msg{font-weight:800;font-size:15px;color:#9ef0a9;min-height:24px;margin:4px 0 8px}
-#msg.warn{color:#ffb3b3}
+#msg.warn{color:#ffd84d}
 #board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(92vw,360px);aspect-ratio:1/1;margin:0 auto;background:#0a1626;padding:5px;border-radius:16px;box-shadow:0 12px 30px #00000066,inset 0 2px 8px #00000088}
 .cell{background:#16263d;border-radius:7px;transition:background .12s;position:relative}
 .cell.on{box-shadow:inset 0 3px 5px rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.25)}
@@ -28,7 +28,6 @@ body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#1831
 #tray{display:flex;justify-content:center;gap:14px;align-items:center;min-height:112px;margin:14px auto 6px;max-width:400px}
 .piece{padding:8px;border-radius:14px;background:linear-gradient(135deg,#ffffff14,#ffffff05);border:1px solid #ffffff18;cursor:grab;transition:transform .12s,border-color .12s;display:grid;gap:3px;touch-action:none}
 .piece.sel{transform:translateY(-6px) scale(1.06);border-color:#4dd0e1;box-shadow:0 0 0 2px #4dd0e1,0 8px 18px #00000055}
-.piece.used{opacity:.15;pointer-events:none}
 .pb{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 2px 4px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.2)}
 .pb.empty{background:transparent;box-shadow:none}
 #dragGhost{position:fixed;pointer-events:none;z-index:80;display:none;opacity:.92;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 12px #00000088)}
@@ -61,23 +60,23 @@ var SHAPES=[
   [[0,0]],
   [[0,0],[0,1]],
   [[0,0],[1,0]],
+  [[0,0],[0,1],[1,0]],
   [[0,0],[0,1],[0,2]],
   [[0,0],[1,0],[2,0]],
-  [[0,0],[0,1],[1,0]],
   [[0,0],[0,1],[1,0],[1,1]],
-  [[0,0],[0,1],[0,2],[0,3]],
-  [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[0,1],[0,2],[1,0]],
   [[0,0],[0,1],[1,1],[2,1]],
   [[0,2],[1,0],[1,1],[1,2]],
-  [[0,0],[0,1],[0,2],[0,3],[0,4]],
-  [[0,0],[1,0],[2,0],[3,0],[4,0]],
+  [[0,0],[0,1],[0,2],[0,3]],
+  [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[0,1],[0,2],[1,1]],
-  [[0,1],[1,0],[1,1],[1,2]]
+  [[0,1],[1,0],[1,1],[1,2]],
+  [[0,0],[0,1],[0,2],[0,3],[0,4]],
+  [[0,0],[1,0],[2,0],[3,0],[4,0]]
 ];
 var grid=[], pieces=[], selected=-1, score=0, best=Number(localStorage.getItem('blockBest')||0);
 var SITE='https://sanhoritalal-glitch.github.io/block-puzzle/';
-var ghost=null, drag=null;
+var drag=null;
 
 function say(t,warn){ var m=document.getElementById('msg'); m.innerText=t; m.className=warn?'warn':''; }
 
@@ -135,28 +134,26 @@ function fits(p,r0,c0){
   }
   return true;
 }
-// يبحث عن أفضل مكان قريب من النقطة اللي ضغطتها يغطيها (سلالة)
+// أقرب مكان مناسب للنقطة اللي ضغطتها
 function findSpot(p,tr,tc){
-  var order=[];
-  for(var k=0;k<p.cells.length;k++) order.push([p.cells[k][0],p.cells[k][1]]);
-  // جرّب إن الخانة اللي ضغطتها تكون أي خانة من القطعة
-  for(var i=0;i<order.length;i++){
-    var r0=tr-order[i][0], c0=tc-order[i][1];
+  for(var k=0;k<p.cells.length;k++){
+    var r0=tr-p.cells[k][0], c0=tc-p.cells[k][1];
     if(fits(p,r0,c0)) return {r:r0,c:c0};
   }
-  // جرّب حول المكان بانحراف صغير
-  for(var d=1;d<=2;d++){
+  for(var d=1;d<=3;d++){
     for(var dr=-d;dr<=d;dr++) for(var dc=-d;dc<=d;dc++){
-      if(Math.abs(dr)<=d-1 && Math.abs(dc)<=d-1) continue;
+      if(Math.abs(dr)<d && Math.abs(dc)<d) continue;
       if(fits(p,tr+dr,tc+dc)) return {r:tr+dr,c:tc+dc};
     }
   }
   return null;
 }
-function anyFit(p){
-  for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(fits(p,r,c)) return true;
-  return false;
+// أي مكان مناسب في اللوحة (للاحتياطي)
+function anySpot(p){
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(fits(p,r,c)) return {r:r,c:c};
+  return null;
 }
+function anyFit(p){ return !!anySpot(p); }
 function gameOver(){
   for(var i=0;i<pieces.length;i++) if(pieces[i] && anyFit(pieces[i])) return false;
   return true;
@@ -193,13 +190,16 @@ function placePiece(i,r,c){
   var p=pieces[i];
   if(!p) return false;
   var spot=findSpot(p,r,c);
-  if(!spot){ say('ما تنفع هنا — جرّب مكان تاني',true); return false; }
+  var snapped=false;
+  if(!spot){ spot=anySpot(p); snapped=true; }
+  if(!spot){ say('ما في مكان للقطعة دي!',true); return false; }
   place(p,spot.r,spot.c);
   pieces[i]=null;
   selected=-1;
   var remaining=false; for(var k=0;k<pieces.length;k++) if(pieces[k]) remaining=true;
   if(!remaining) refill();
   drawTray();
+  if(snapped) say('حطيناها في أقرب مكان مناسب 👍');
   if(gameOver()) showOver();
   return true;
 }
@@ -228,7 +228,7 @@ function buildGhost(p){
   for(var r=0;r<p.h;r++) for(var c=0;c<p.w;c++){
     var cell=document.createElement('div'); cell.style.width='26px'; cell.style.height='26px'; cell.style.borderRadius='7px';
     var filled=false; for(var k=0;k<p.cells.length;k++) if(p.cells[k][0]===r&&p.cells[k][1]===c) filled=true;
-    if(filled) cell.style.background=p.color; else cell.style.background='transparent';
+    cell.style.background=filled?p.color:'transparent';
     g.appendChild(cell);
   }
 }
@@ -245,7 +245,8 @@ function showPreview(r,c){
   clearGhostCells();
   if(!drag) return;
   var p=pieces[drag.i]; if(!p) return;
-  var spot=findSpot(p,r,c); if(!spot) return;
+  var spot=findSpot(p,r,c); if(!spot) spot=anySpot(p);
+  if(!spot) return;
   for(var k=0;k<p.cells.length;k++){
     var rr=spot.r+p.cells[k][0], cc=spot.c+p.cells[k][1];
     if(rr<0||cc<0||rr>=N||cc>=N) continue;
@@ -256,7 +257,7 @@ function showPreview(r,c){
 
 function startDrag(e,i){
   var p=pieces[i]; if(!p) return;
-  drag={i:i, moved:false};
+  drag={i:i};
   buildGhost(p);
   moveGhost(e.clientX,e.clientY);
   selected=i; drawTray();
@@ -272,7 +273,14 @@ function endDrag(x,y){
   document.getElementById('dragGhost').style.display='none';
   clearGhostCells();
   var spot=cellAt(x,y);
-  if(!spot){ drawTray(); return; }
+  if(!spot){
+    // لو ساب القطعة بره الشبكة: ما نخسرها، نقفلها ونخلي الضغط العادي
+    var el=document.elementFromPoint(x,y);
+    drawTray();
+    var cf=anySpot(pieces[d.i]);
+    if(cf){ placePiece(d.i,cf.r,cf.c); }
+    return;
+  }
   placePiece(d.i,spot.r,spot.c);
 }
 
@@ -283,7 +291,6 @@ document.addEventListener('pointerdown',function(e){
 });
 document.addEventListener('pointermove',function(e){
   if(!drag) return;
-  drag.moved=true;
   moveGhost(e.clientX,e.clientY);
   var s=cellAt(e.clientX,e.clientY);
   if(s) showPreview(s.r,s.c); else clearGhostCells();
