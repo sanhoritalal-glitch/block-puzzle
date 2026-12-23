@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لغز الكتل - سنهوري</title>
+<meta name="description" content="لعبة لغز الكتل: اسحب القطع وحطها في الشبكة، أكمل الصفوف والأعمدة ونقّطها — لعبة سنهوري!">
+<meta property="og:title" content="🧩 لغز الكتل">
+<meta property="og:description" content="حط القطع وكمل الصفوف — العب وتحدى أصحابك!">
+<meta property="og:url" content="https://sanhoritalal-glitch.github.io/block-puzzle/">
+<meta name="theme-color" content="#0e1a2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0%,#183153 0%,#0e1a2b 50%,#070e1a 100%);font-family:'Segoe UI',Tahoma,system-ui,sans-serif;color:#fff;text-align:center;padding:12px 10px 22px;user-select:none}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:400px;margin:0 auto 8px}
+.logo{font-size:22px;font-weight:900}.logo span{color:#4dd0e1}
+.pill{background:linear-gradient(135deg,#ffffff30,#ffffff10);border:1px solid #ffffff25;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
+.score-box{display:flex;justify-content:space-around;max-width:400px;margin:0 auto 8px;background:linear-gradient(135deg,#ffffff18,#ffffff08);border:1px solid #ffffff15;border-radius:18px;padding:10px}
+.score-box small{font-size:12px;color:#a9c4de}
+.score-box b{font-size:26px;color:#4dd0e1;display:block;line-height:1.2}
+#msg{font-weight:800;font-size:15px;color:#9ef0a9;min-height:24px;margin:4px 0 8px}
+#msg.warn{color:#ffb3b3}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(92vw,360px);aspect-ratio:1/1;margin:0 auto;background:#0a1626;padding:5px;border-radius:16px;box-shadow:0 12px 30px #00000066,inset 0 2px 8px #00000088}
+.cell{background:#16263d;border-radius:7px;transition:background .12s,transform .12s;position:relative}
+.cell.on{box-shadow:inset 0 3px 5px rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.25);transform:scale(.97)}
+.cell.preview{outline:2px solid #4dd0e1;outline-offset:-2px}
+#tray{display:flex;justify-content:center;gap:14px;align-items:center;min-height:118px;margin:14px auto 6px;max-width:400px}
+.piece{padding:8px;border-radius:14px;background:linear-gradient(135deg,#ffffff14,#ffffff05);border:1px solid #ffffff18;cursor:pointer;transition:transform .12s,border-color .12s;display:grid;gap:3px}
+.piece.sel{transform:translateY(-6px) scale(1.06);border-color:#4dd0e1;box-shadow:0 0 0 2px #4dd0e1,0 8px 18px #00000055}
+.pb{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 2px 4px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.2)}
+.pb.empty{background:transparent;box-shadow:none}
+.foot{opacity:.6;font-size:12px;margin-top:12px}
+.back{color:#4dd0e1;text-decoration:none;font-weight:700;display:inline-block;margin-top:6px}
+#over{position:fixed;inset:0;background:rgba(4,9,18,.86);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#over.show{display:flex}
+.card{background:#12233b;border:1px solid #ffffff1a;padding:22px;border-radius:24px;max-width:330px;width:100%;box-shadow:0 20px 50px #000000aa}
+.card h2{margin:6px 0;color:#4dd0e1}
+.card p{color:#cfe0f0;font-weight:600;margin:6px 0 14px}
+.card button{width:100%;margin-top:8px;padding:13px;border:none;border-radius:14px;font-weight:900;font-size:16px;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,#4dd0e1,#0097a7);color:#04222a}
+.card button.wa{background:linear-gradient(135deg,#25d366,#128c47);color:#fff}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">🧩 لغز <span>الكتل</span></div><div class="pill">🏆 سنهوري</div></div>
+<div class="score-box"><div><small>النقاط</small><b id="score">0</b></div><div><small>أحسن نتيجة</small><b id="best">0</b></div></div>
+<div id="msg">اختر قطعة من تحت، بعدين دوس على الشبكة عشان تحطها ☝️</div>
+<div id="board"></div>
+<div id="tray"></div>
+<div id="over"><div class="card"><div style="font-size:54px">💥</div><h2>خلصت اللعب!</h2><p id="overText">ما في مكان للقطع</p><button onclick="restart()">العب تاني 🔄</button><button class="wa" onclick="shareScore()">📢 تحدى أصحابك</button></div></div>
+<p class="foot">لعبة سنهوري 🧊</p>
+<a class="back" href="https://sanhoritalal-glitch.github.io/my-website/">← صفحة الألعاب</a>
+
+<script>
+var N=8;
+var PALETTE=['#FF4D6D','#FFD700','#00C9A7','#4D96FF','#9B5DE5','#FF8A3D'];
+var SHAPES=[
+  [[0,0]],
+  [[0,0],[0,1]],
+  [[0,0],[1,0]],
+  [[0,0],[0,1],[0,2]],
+  [[0,0],[1,0],[2,0]],
+  [[0,0],[0,1],[1,0]],
+  [[0,0],[0,1],[1,0],[1,1]],
+  [[0,0],[0,1],[0,2],[0,3]],
+  [[0,0],[1,0],[2,0],[3,0]],
+  [[0,0],[0,1],[0,2],[1,0]],
+  [[0,0],[0,1],[0,2],[0,3],[0,4]],
+  [[0,0],[1,0],[2,0],[3,0],[4,0]],
+  [[0,0],[1,0],[1,1],[1,2]],
+  [[0,0],[0,1],[0,2],[1,2]],
+  [[0,0],[0,1],[1,1],[2,1]],
+  [[0,2],[1,0],[1,1],[1,2]],
+  [[0,0],[0,1],[0,2],[1,1]]
+];
+var grid=[], pieces=[], selected=-1, score=0, best=Number(localStorage.getItem('blockBest')||0);
+var SITE='https://sanhoritalal-glitch.github.io/block-puzzle/';
+
+function say(t,warn){ var m=document.getElementById('msg'); m.innerText=t; m.className=warn?'warn':''; }
+
+function emptyGrid(){ grid=[]; for(var r=0;r<N;r++){ var row=[]; for(var c=0;c<N;c++) row.push(null); grid.push(row); } }
+function newPiece(){
+  var sh=SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  var color=PALETTE[Math.floor(Math.random()*PALETTE.length)];
+  var maxR=0,maxC=0;
+  for(var i=0;i<sh.length;i++){ if(sh[i][0]>maxR) maxR=sh[i][0]; if(sh[i][1]>maxC) maxC=sh[i][1]; }
+  var cells=[];
+  for(var i=0;i<sh.length;i++) cells.push([sh[i][0],sh[i][1]]);
+  return { cells:cells, color:color, h:maxR+1, w:maxC+1 };
+}
+function refill(){ pieces=[newPiece(),newPiece(),newPiece()]; selected=-1; }
+
+function drawBoard(){
+  var b=document.getElementById('board'); b.innerHTML='';
+  for(var r=0;r<N;r++){
+    for(var c=0;c<N;c++){
+      var d=document.createElement('div'); d.className='cell'; d.dataset.r=r; d.dataset.c=c;
+      if(grid[r][c]){ d.classList.add('on'); d.style.background=grid[r][c]; }
+      b.appendChild(d);
+    }
+  }
+  document.getElementById('score').innerText=score;
+  document.getElementById('best').innerText=best;
+}
+
+function drawTray(){
+  var t=document.getElementById('tray'); t.innerHTML='';
+  for(var i=0;i<pieces.length;i++){
+    if(!pieces[i]) continue;
+    var p=pieces[i];
+    var d=document.createElement('div'); d.className='piece'+(i===selected?' sel':'');
+    d.style.gridTemplateColumns='repeat('+p.w+',22px)';
+    d.dataset.i=i;
+    for(var r=0;r<p.h;r++){
+      for(var c=0;c<p.w;c++){
+        var cell=document.createElement('div'); cell.className='pb';
+        var filled=false;
+        for(var k=0;k<p.cells.length;k++) if(p.cells[k][0]===r && p.cells[k][1]===c) filled=true;
+        if(filled) cell.style.background=p.color; else cell.classList.add('empty');
+        d.appendChild(cell);
+      }
+    }
+    t.appendChild(d);
+  }
+  if(pieces.length===0) t.innerHTML='<div style="color:#a9c4de">جاري تجهيز قطع جديدة...</div>';
+}
+
+function fits(p,r0,c0){
+  for(var k=0;k<p.cells.length;k++){
+    var r=r0+p.cells[k][0], c=c0+p.cells[k][1];
+    if(r<0||c<0||r>=N||c>=N) return false;
+    if(grid[r][c]) return false;
+  }
+  return true;
+}
+function anyFit(p){
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++) if(fits(p,r,c)) return true;
+  return false;
+}
+function gameOver(){
+  for(var i=0;i<pieces.length;i++) if(pieces[i] && anyFit(pieces[i])) return false;
+  return true;
+}
+
+function place(p,r0,c0){
+  for(var k=0;k<p.cells.length;k++){
+    grid[r0+p.cells[k][0]][c0+p.cells[k][1]]=p.color;
+  }
+  score+=p.cells.length;
+  var cleared=getFullLines();
+  if(cleared.length>0){
+    for(var i=0;i<cleared.length;i++){
+      if(cleared[i].type==='row') for(var c=0;c<N;c++) grid[cleared[i].idx][c]=null;
+      else for(var r=0;r<N;r++) grid[r][cleared[i].idx]=null;
+    }
+    var bonus=cleared.length>1?cleared.length*20:10;
+    score+=bonus;
+    say('مسحت '+cleared.length+' خط'+(cleared.length>1?'وط':'')+'! +'+bonus+' 🎉');
+  } else {
+    say('حلو! +'+p.cells.length);
+  }
+  if(score>best){ best=score; localStorage.setItem('blockBest',String(best)); }
+  drawBoard();
+}
+function getFullLines(){
+  var lines=[];
+  for(var r=0;r<N;r++){ var full=true; for(var c=0;c<N;c++) if(!grid[r][c]) full=false; if(full) lines.push({type:'row',idx:r}); }
+  for(var c=0;c<N;c++){ var full=true; for(var r=0;r<N;r++) if(!grid[r][c]) full=false; if(full) lines.push({type:'col',idx:c}); }
+  return lines;
+}
+
+function tapPiece(i){
+  selected=i; drawTray(); say('اخترت قطعة — دوس على الشبكة');
+}
+function tapCell(r,c){
+  if(selected<0||!pieces[selected]){ say('اختر قطعة من تحت أول ☝️',true); return; }
+  var p=pieces[selected];
+  if(!fits(p,r,c)){ say('ما تنفع هنا — جرّب مكان تاني',true); return; }
+  place(p,r,c);
+  pieces[selected]=null;
+  selected=-1;
+  var remaining=false; for(var i=0;i<pieces.length;i++) if(pieces[i]) remaining=true;
+  if(!remaining) refill();
+  drawTray();
+  if(gameOver()){ showOver(); }
+}
+function showOver(){
+  document.getElementById('overText').innerText='نقطتك: '+score+' — أحسن نتيجة: '+best;
+  document.getElementById('over').classList.add('show');
+}
+function restart(){ document.getElementById('over').classList.remove('show'); score=0; emptyGrid(); refill(); drawBoard(); drawTray(); say('يلا نجرب من جديد! 🧩'); }
+function shareScore(){
+  var msg='لعبت لغز الكتل وجبت '+score+' نقطة 🧩🔥 تقدر تغلبني؟ '+SITE;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+document.getElementById('tray').addEventListener('click',function(e){
+  var el=e.target; while(el&&el!==this&&!(el.classList&&el.classList.contains('piece'))) el=el.parentNode;
+  if(el&&el!==this) tapPiece(parseInt(el.dataset.i,10));
+});
+document.getElementById('board').addEventListener('click',function(e){
+  var el=e.target;
+  if(el&&el.classList&&el.classList.contains('cell')) tapCell(parseInt(el.dataset.r,10),parseInt(el.dataset.c,10));
+});
+
+emptyGrid(); refill(); drawBoard(); drawTray();
+fetch('https://abacus.jasoncameron.dev/hit/talal-sanhori-games/block-plays').catch(function(){});
+</script>
+</body>
+</html>
